@@ -27,15 +27,87 @@ const openingHour = [
 
 // Seleciona os elementos do DOM
 const form = document.querySelector("form");
-const date = document.getElementById("date");
+const selectDate = document.getElementById("date");
+const ulHours = document.getElementById("hours");
 
 // Definindo a data atual
 const today = dayjs().format("YYYY-MM-DD");
-date.value = today;
-date.min = today;
+selectDate.value = today;
+selectDate.min = today;
 
 // Evento de submit do formulário
 form.addEventListener("submit", (e) => {
   e.preventDefault();
   console.log("Formulário enviado");
 });
+
+// Evento de carregamento dos agendamentos
+window.addEventListener("DOMContentLoaded", () => {
+  console.log("Carregando os agendamentos...");
+  scheduleDay();
+});
+
+function scheduleDay() {
+  const date = selectDate.value;
+
+  hoursLoad({ date });
+}
+
+// Função de carregar os horários
+function hoursLoad({ date }) {
+  const opening = openingHour.map((hour) => {
+    // Recupera a hora
+    const [scheduleHour] = hour.split(":");
+
+    // Adiciona a hora na data selecionada e verifica se já passou
+    const isHourPast = dayjs(date).add(scheduleHour, "hour").isAfter(dayjs());
+
+    return {
+      hour,
+      available: isHourPast,
+    };
+  });
+
+  // Renderiza os horarios
+  opening.forEach(({ hour, available }) => {
+    // Criação dos horarios
+    const liHour = document.createElement("li");
+    liHour.classList.add("hour");
+    liHour.classList.add(available ? "hour-available" : "hour-unavailable");
+    liHour.textContent = hour;
+
+    if (hour === "9:00") {
+      hourHeaderAdd("Manhã");
+    } else if (hour === "13:00") {
+      hourHeaderAdd("Tarde");
+    } else if (hour === "18:00") {
+      hourHeaderAdd("Noite");
+    }
+
+    ulHours.append(liHour);
+    hoursClick();
+  });
+}
+
+// Função de adicionar o cabeçalho do período
+function hourHeaderAdd(title) {
+  const liPeriod = document.createElement("li");
+  liPeriod.classList.add("hour-period");
+  liPeriod.textContent = title;
+  ulHours.append(liPeriod);
+}
+
+// Função de seleção de horário
+function hoursClick() {
+  const hours = document.querySelectorAll(".hour-available");
+
+  hours.forEach((available) => {
+    available.addEventListener("click", (e) => {
+      // Remove a classe hour-selected de todos os horários
+      hours.forEach((hour) => hour.classList.remove("hour-selected"));
+
+      // Adiciona a classe hour-selected ao horário clicado
+      e.currentTarget.classList.add("hour-selected");
+    });
+  });
+}
