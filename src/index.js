@@ -57,15 +57,10 @@ form.addEventListener("submit", (e) => {
 
     const [hour] = hours.innerHTML.split(":");
     const when = dayjs(date).add(hour, "hour");
-    console.log(when);
 
     const id = new Date().getTime();
 
-    console.log({
-      id,
-      name,
-      when,
-    });
+    scheduleNew({ id, name, when });
   } catch (error) {
     alert("Não foi possível realizar o agendamento.");
     console.log(error);
@@ -141,4 +136,34 @@ function hoursClick() {
       e.currentTarget.classList.add("hour-selected");
     });
   });
+}
+
+// Evento de quando a data é alterada
+selectDate.addEventListener("change", (e) => {
+  ulHours.innerHTML = "";
+  scheduleDay();
+});
+
+// Enviando dados para a API
+const url = "http://localhost:3001";
+
+async function scheduleNew({ id, name, when }) {
+  try {
+    await fetch(`${url}/schedules`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        id,
+        name,
+        when,
+      }),
+    });
+
+    alert("Agendamento realizado com sucesso!");
+  } catch (error) {
+    alert("Não foi possível realizar o agendamento.");
+    console.log(error);
+  }
 }
