@@ -27,7 +27,8 @@ const openingHour = [
 
 // Seleciona os elementos do DOM
 const form = document.querySelector("form");
-const selectDate = document.getElementById("date");
+const selectDate = document.getElementById("date"); // Data
+const clientName = document.getElementById("client"); // Nome do cliente
 const ulHours = document.getElementById("hours");
 
 // Definindo a data atual
@@ -38,7 +39,37 @@ selectDate.min = today;
 // Evento de submit do formulário
 form.addEventListener("submit", (e) => {
   e.preventDefault();
-  console.log("Formulário enviado");
+  try {
+    const name = clientName.value.trim();
+
+    if (!name) {
+      alert("Por favor, insira o nome do cliente.");
+      return;
+    }
+
+    const date = selectDate.value;
+    const hours = document.querySelector(".hour-selected");
+
+    /*if (!hour) {
+    alert("Por favor, selecione um horário.");
+    return;
+  }*/
+
+    const [hour] = hours.innerHTML.split(":");
+    const when = dayjs(date).add(hour, "hour");
+    console.log(when);
+
+    const id = new Date().getTime();
+
+    console.log({
+      id,
+      name,
+      when,
+    });
+  } catch (error) {
+    alert("Não foi possível realizar o agendamento.");
+    console.log(error);
+  }
 });
 
 // Evento de carregamento dos agendamentos
