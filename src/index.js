@@ -53,9 +53,12 @@ form.addEventListener("submit", async (e) => {
     const [hour] = hours.innerHTML.split(":");
     const when = dayjs(date).add(hour, "hour");
 
-    const id = new Date().getTime();
+    const id = String(new Date().getTime());
 
     await scheduleNew({ id, name, when });
+    await scheduleDay();
+
+    clientName.value = "";
   } catch (error) {
     alert("Não foi possível realizar o agendamento.");
     console.log(error);
@@ -83,6 +86,9 @@ async function scheduleDay() {
 
 // Função de carregar os horários
 function hoursLoad({ date, dailySchedules }) {
+  // Limpa os horários
+  ulHours.innerHTML = "";
+
   // Remove os horários já agendados
   const unavailableHours = dailySchedules.map((schedule) =>
     dayjs(schedule.when).format("HH:mm")
@@ -95,7 +101,7 @@ function hoursLoad({ date, dailySchedules }) {
     // Adiciona a hora na data selecionada e verifica se já passou
     const isHourPast = dayjs(date).add(scheduleHour, "hour").isAfter(dayjs());
 
-    const available = !unavailableHours.includes(hour) && !isHourPast;
+    const available = !unavailableHours.includes(hour) && isHourPast;
 
     return {
       hour,
@@ -235,6 +241,43 @@ function schudulesShow({ dailySchedules }) {
     });
   } catch (error) {
     alert("Não foi possível exibir os agendamentos.");
+    console.log(error);
+  }
+}
+
+// Evento de cancelamento de agendamento
+const periods = document.querySelectorAll(".period");
+
+periods.forEach((period) => {
+  period.addEventListener("click", async (e) => {
+    if (e.target.classList.contains("cancel-icon")) {
+      const item = e.target.closest("li");
+      const { id } = item.dataset;
+
+      if (id) {
+        const confirm = window.confirm(
+          "Tem certeza que deseja cancelar este agendamento?"
+        );
+        if (confirm) {
+          // Função para remover agendamento
+          await scheduleDelete({ id });
+          // Recarrega os agendamentos do dia
+          scheduleDay();
+        }
+      }
+    }
+  });
+});
+
+async function scheduleDelete({ id }) {
+  try {
+    await fetch(`${url}/schedules/${id}`, {
+      method: "DELETE",
+    });
+
+    alert("Agendamento cancelado com sucesso!");
+  } catch (error) {
+    alert("Não foi possível cancelar o agendamento.");
     console.log(error);
   }
 }
