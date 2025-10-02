@@ -37,7 +37,7 @@ selectDate.value = today;
 selectDate.min = today;
 
 // Evento de submit do formulário
-form.addEventListener("submit", (e) => {
+form.addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
     const name = clientName.value.trim();
@@ -50,17 +50,12 @@ form.addEventListener("submit", (e) => {
     const date = selectDate.value;
     const hours = document.querySelector(".hour-selected");
 
-    /*if (!hour) {
-    alert("Por favor, selecione um horário.");
-    return;
-  }*/
-
     const [hour] = hours.innerHTML.split(":");
     const when = dayjs(date).add(hour, "hour");
 
     const id = new Date().getTime();
 
-    scheduleNew({ id, name, when });
+    await scheduleNew({ id, name, when });
   } catch (error) {
     alert("Não foi possível realizar o agendamento.");
     console.log(error);
@@ -69,13 +64,20 @@ form.addEventListener("submit", (e) => {
 
 // Evento de carregamento dos agendamentos
 window.addEventListener("DOMContentLoaded", () => {
-  console.log("Carregando os agendamentos...");
   scheduleDay();
 });
 
-function scheduleDay() {
+async function scheduleDay() {
+  // Seleciona a data
   const date = selectDate.value;
 
+  // Busca na API os agendamentos do dia
+  const dailySchedules = await scheduleGet({ date });
+
+  // Renderiza os agendamentos
+  schudulesShow({ dailySchedules });
+
+  // Renderiza os horários
   hoursLoad({ date });
 }
 
@@ -144,7 +146,7 @@ selectDate.addEventListener("change", (e) => {
   scheduleDay();
 });
 
-// Enviando dados para a API
+// Função assíncrona para enviar dados para a API
 const url = "http://localhost:3001";
 
 async function scheduleNew({ id, name, when }) {
@@ -157,13 +159,70 @@ async function scheduleNew({ id, name, when }) {
       body: JSON.stringify({
         id,
         name,
-        when,
+        when: when.format("YYYY-MM-DD HH:mm:ss"),
       }),
     });
 
     alert("Agendamento realizado com sucesso!");
   } catch (error) {
     alert("Não foi possível realizar o agendamento.");
+    console.log(error);
+  }
+}
+
+// Função assíncrona para buscar dados da API
+async function scheduleGet({ date }) {
+  try {
+    const response = await fetch(`${url}/schedules`);
+    const data = await response.json();
+    const dailySchedules = data.filter((schedule) =>
+      dayjs(schedule.when).isSame(date, "day")
+    );
+    return dailySchedules;
+  } catch (error) {
+    alert("Não foi possível buscar os agendamentos.");
+    console.log(error);
+  }
+}
+
+// Função para exibir os agendamentos
+const periodMorning = document.getElementById("period-morning");
+const periodAfternoon = document.getElementById("period-afternoon");
+const periodNight = document.getElementById("period-night");
+
+function schudulesShow({ dailySchedules }) {
+  try {
+    dailySchedules.forEach((schedule) => {
+      // Criação dos elementos
+      const liSchedule = document.createElement("li");
+      const strongHour = document.createElement("strong");
+      const spanName = document.createElement("span");
+      const imgCancel = document.createElement("img");
+
+      // Adiciona os dados nos elementos
+      liSchedule.setAttribute("data-id", schedule.id);
+      strongHour.textContent = dayjs(schedule.when).format("HH:mm");
+      spanName.textContent = schedule.name;
+      imgCancel.src = "./src/assets/cancel.svg";
+      imgCancel.alt = "Cancelar";
+      imgCancel.classList.add("cancel-icon");
+
+      // Adiciona os elementos na li
+      liSchedule.append(strongHour, spanName, imgCancel);
+
+      // Adiciona a li no período correto
+      const scheduleHour = dayjs(schedule.when).format("HH:mm");
+
+      if (scheduleHour < "13:00") {
+        periodMorning.appendChild(liSchedule);
+      } else if (scheduleHour >= "13:00" && scheduleHour < "18:00") {
+        periodAfternoon.appendChild(liSchedule);
+      } else {
+        periodNight.appendChild(liSchedule);
+      }
+    });
+  } catch (error) {
+    alert("Não foi possível exibir os agendamentos.");
     console.log(error);
   }
 }
