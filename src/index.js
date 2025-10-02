@@ -78,11 +78,16 @@ async function scheduleDay() {
   schudulesShow({ dailySchedules });
 
   // Renderiza os horários
-  hoursLoad({ date });
+  hoursLoad({ date, dailySchedules });
 }
 
 // Função de carregar os horários
-function hoursLoad({ date }) {
+function hoursLoad({ date, dailySchedules }) {
+  // Remove os horários já agendados
+  const unavailableHours = dailySchedules.map((schedule) =>
+    dayjs(schedule.when).format("HH:mm")
+  );
+
   const opening = openingHour.map((hour) => {
     // Recupera a hora
     const [scheduleHour] = hour.split(":");
@@ -90,9 +95,11 @@ function hoursLoad({ date }) {
     // Adiciona a hora na data selecionada e verifica se já passou
     const isHourPast = dayjs(date).add(scheduleHour, "hour").isAfter(dayjs());
 
+    const available = !unavailableHours.includes(hour) && !isHourPast;
+
     return {
       hour,
-      available: isHourPast,
+      available,
     };
   });
 
@@ -192,6 +199,11 @@ const periodNight = document.getElementById("period-night");
 
 function schudulesShow({ dailySchedules }) {
   try {
+    // Limpa os períodos
+    periodMorning.innerHTML = "";
+    periodAfternoon.innerHTML = "";
+    periodNight.innerHTML = "";
+
     dailySchedules.forEach((schedule) => {
       // Criação dos elementos
       const liSchedule = document.createElement("li");
